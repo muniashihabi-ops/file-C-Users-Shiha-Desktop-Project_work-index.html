@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistics Portal</title>
+    <!-- Leaflet.js for maps -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <!-- Chart.js for charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2canvas for downloading charts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/0.4.1/html2canvas.min.js"></script>
+    <style>
+        /* General Body Styling */
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            background-color: #f0f0f0;
+        }
+
+        header {
+            text-align: center;
+            background-color: #4CAF50;
+            color: white;
+            padding: 20px;
+        }
+
+        h1 {
+            margin: 0;
+        }
+
+        section {
+            margin: 20px;
+        }
+
+        #map {
+            height: 400px;
+            width: 100%;
+            border: 1px solid #ccc;
+        }
+
+        #chart-container {
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 400px;
+        }
+
+        #data-controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #export {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        button {
+            padding: 10px 20px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            #map {
+                height: 300px;
+            }
+
+            canvas {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Statistics Portal</h1>
+    </header>
+
+    <section id="map-container">
+        <h2>Election Results by Municipality</h2>
+        <div id="map"></div>
+    </section>
+
+    <section id="chart-container">
+        <h2>Election Data Trends</h2>
+        <canvas id="election-chart"></canvas>
+    </section>
+
+    <section id="data-controls">
+        <label for="data-selector">Select Data Layer:</label>
+        <select id="data-selector">
+            <option value="election">Election Results</option>
+            <option value="population">Population Density</option>
+            <option value="employment">Employment Rate</option>
+        </select>
+    </section>
+
+    <section id="export">
+        <button id="download-btn">Download Visualization</button>
+    </section>
+
+    <script>
+        // Initialize the map
+        const map = L.map('map').setView([63.5, 26.5], 6);  // Centered on Finland
+
+        // Set up the map tile layer
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        // Mock data for demonstration purposes (you should fetch real data here)
+        const electionData = {
+            'municipality1': { party: 'Party A', votes: 12000, lat: 63.5, lon: 26.5 },
+            'municipality2': { party: 'Party B', votes: 10000, lat: 64.5, lon: 27.5 },
+        };
+
+        const populationData = {
+            'municipality1': { population: 50000, lat: 63.5, lon: 26.5 },
+            'municipality2': { population: 40000, lat: 64.5, lon: 27.5 },
+        };
+
+        const employmentData = {
+            'municipality1': { employmentRate: 0.75, lat: 63.5, lon: 26.5 },
+            'municipality2': { employmentRate: 0.65, lat: 64.5, lon: 27.5 },
+        };
+
+        // Create map markers based on selected data
+        function createMapMarkers(data) {
+            Object.keys(data).forEach(municipality => {
+                const marker = L.marker([data[municipality].lat, data[municipality].lon]).addTo(map);
+                marker.bindPopup(`<b>${municipality}</b><br>Party: ${data[municipality].party || 'N/A'}<br>Votes: ${data[municipality].votes || 'N/A'}`);
+            });
+        }
+
+        // Set up the chart
+        const ctx = document.getElementById('election-chart').getContext('2d');
+        const electionChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['2020', '2021', '2022'],  // Example years
+                datasets: [{
+                    label: 'Election Results',
+                    data: [12000, 13000, 11000],  // Example data points
+                    borderColor: 'rgba(75, 192, 192, 1)',
+                    fill: false
+                }]
+            }
+        });
+
+        // Handle data layer change
+        document.getElementById('data-selector').addEventListener('change', function(event) {
+            const selectedData = event.target.value;
+
+            // Clear existing markers
+            map.eachLayer(layer => {
+                if (layer instanceof L.Marker) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            // Update map with new data based on the selected data layer
+            if (selectedData === 'election') {
+                createMapMarkers(electionData);
+            } else if (selectedData === 'population') {
+                createMapMarkers(populationData);
+            } else if (selectedData === 'employment') {
+                createMapMarkers(employmentData);
+            }
+        });
+
+        // Download the chart as an image
+        document.getElementById('download-btn').addEventListener('click', function() {
+            html2canvas(document.getElementById('chart-container')).then(function(canvas) {
+                const link = document.createElement('a');
+                link.download = 'chart.png';
+                link.href = canvas.toDataURL();
+                link.click();
+            });
+        });
+
+        // Initially populate the map with election data
+        createMapMarkers(electionData);
+    </script>
+
+</body>
+</html>
